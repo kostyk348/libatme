@@ -8,6 +8,7 @@
  * Что проверяется:
  *   • площадь закраски квадрата и круга совпадает с геометрией (допуск 2–4 %);
  *   • удвоение размера даёт вчетверо большую площадь;
+ *   • при масштабировании контура границы меняются в k раз, площадь — в k² раз;
  *   • без антиалиасинга (ss=1) в битмапе только 0/255, с ss=4 — промежуточные значения;
  *   • LUT гаммы монотонна и фиксирует края (0→0, 255→255);
  *   • кэш отдаёт промах, затем попадание, hit rate растёт.
@@ -158,6 +159,54 @@ static void test_square_double_scale(void)
     atm_bitmap_free(&bm_big);
 }
 
+static void test_outline_scale(void)
+{
+    const double factors[] = {0.5, 2.0, 3.7};
+    const atm_path_cmd_t commands[] = {
+        ATM_MOVETO, ATM_LINETO, ATM_LINETO, ATM_LINETO, ATM_CLOSEPATH
+    };
+    const double x0 = 2.0, y0 = 3.0, side = 10.0;
+    for (size_t i = 0; i < sizeof factors / sizeof factors[0]; i++) {
+        const double k = factors[i];
+        outline_builder_t b;
+        build_square(&b, x0, y0, side);
+        atm_outline_scale(&b.outline, ATM_FLOAT_TO_FIXED(k));
+
+        printf("  масштаб контура: k=%.1f\n", k);
+        CHECK(b.outline.num_elements == 5, "число команд не изменилось");
+        if (b.outline.num_elements != 5) continue;
+        const atm_path_elem_t *p = b.outline.elements;
+        for (int j = 0; j < 5; j++)
+            CHECK(p[j].cmd == commands[j], "порядок команд не изменился");
+        CHECK(p[4].x == p[0].x && p[4].y == p[0].y, "контур замкнут");
+
+        /* Границы и площадь по вершинам, а не по сохранённому bbox. */
+        double xmin = ATM_FIXED_TO_FLOAT(p[0].x), xmax = xmin;
+        double ymin = ATM_FIXED_TO_FLOAT(p[0].y), ymax = ymin;
+        double twice_area = 0.0;
+        for (int j = 0; j < 4; j++) {
+            double x = ATM_FIXED_TO_FLOAT(p[j].x);
+            double y = ATM_FIXED_TO_FLOAT(p[j].y);
+            if (x < xmin) xmin = x;
+            if (x > xmax) xmax = x;
+            if (y < ymin) ymin = y;
+            if (y > ymax) ymax = y;
+            twice_area += x * ATM_FIXED_TO_FLOAT(p[j + 1].y)
+                        - y * ATM_FIXED_TO_FLOAT(p[j + 1].x);
+        }
+
+        /* Для целых вершин округляется только k: ошибка меньше шага 16.16. */
+        const double step = 1.0 / ATM_FIXED_SCALE;
+        CHECK(fabs(xmin - x0 * k) <= x0 * step &&
+              fabs(xmax - (x0 + side) * k) <= (x0 + side) * step, "границы по X");
+        CHECK(fabs(ymin - y0 * k) <= y0 * step &&
+              fabs(ymax - (y0 + side) * k) <= (y0 + side) * step, "границы по Y");
+        const double area_tol = side * side * step * (2.0 * k + step);
+        CHECK(fabs(0.5 * fabs(twice_area) - side * side * k * k) <= area_tol,
+              "площадь контура меняется в k² раз");
+    }
+}
+
 static void test_disc_area(void)
 {
     outline_builder_t b;
@@ -254,6 +303,7 @@ int main(void)
 
     test_square_area();
     test_square_double_scale();
+    test_outline_scale();
     test_disc_area();
     test_antialiasing_levels();
     test_gamma_monotonic();
