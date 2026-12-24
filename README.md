@@ -7,7 +7,7 @@
 ### Pure-C, zero-dependency Type 1 / PFB font renderer ported from the algorithms behind Adobe Type Manager (ATM) Deluxe 4.1.
 
 [![CI](https://github.com/kostyk348/libatme/actions/workflows/ci.yml/badge.svg)](https://github.com/kostyk348/libatme/actions/workflows/ci.yml)
-[![License: MITPA-1.2](https://img.shields.io/badge/license-MITPA--1.2-red.svg)](LICENSE)
+[![License: MITPA-1.3](https://img.shields.io/badge/license-MITPA--1.3-red.svg)](LICENSE)
 [![C](https://img.shields.io/badge/C-99-blue.svg)](https://en.wikipedia.org/wiki/C_(programming_language))
 [![Release](https://img.shields.io/github/v/release/kostyk348/libatme?sort=semver&color=blue)](https://github.com/kostyk348/libatme/releases)
 [![Last commit](https://img.shields.io/github/last-commit/kostyk348/libatme?branch=master)](https://github.com/kostyk348/libatme/commits/master)
@@ -122,4 +122,4 @@ in the OtherSubrs).
 
 ## License
 
-MITPA-1.2 (source-available) — see [LICENSE](LICENSE).
+MITPA-1.3 (source-available) — see [LICENSE](LICENSE).
